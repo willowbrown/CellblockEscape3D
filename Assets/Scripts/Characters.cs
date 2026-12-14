@@ -87,6 +87,62 @@ namespace PrisonBreak
             return m;
         }
 
+        // ------------------------------------------------------------------ lathe (tapered, smooth-shaded solids of revolution)
+        static Mesh Lathe(string key, float[] prof, bool down, int seg = 24)
+        {
+            if (meshes.TryGetValue(key, out var c)) return c;
+            int n = prof.Length / 2;
+            var v = new List<Vector3>(); var nr = new List<Vector3>(); var uv = new List<Vector2>(); var tr = new List<int>();
+            for (int i = 0; i < n; i++)
+            {
+                float t = prof[i * 2], r = prof[i * 2 + 1];
+                int i0 = Mathf.Max(0, i - 1), i1 = Mathf.Min(n - 1, i + 1);
+                float dr = (prof[i1 * 2 + 1] - prof[i0 * 2 + 1]) / Mathf.Max(1e-4f, prof[i1 * 2] - prof[i0 * 2]);
+                for (int j = 0; j <= seg; j++)
+                {
+                    float ph = j * 2f * Mathf.PI / seg;
+                    v.Add(new Vector3(Mathf.Cos(ph) * r, down ? -t : t, Mathf.Sin(ph) * r));
+                    nr.Add(new Vector3(Mathf.Cos(ph), down ? dr : -dr, Mathf.Sin(ph)).normalized);
+                    uv.Add(new Vector2(j / (float)seg, t));
+                }
+            }
+            for (int i = 0; i < n - 1; i++)
+                for (int j = 0; j < seg; j++)
+                {
+                    int a = i * (seg + 1) + j, b = a + seg + 1;
+                    if (!down) { tr.Add(a); tr.Add(b); tr.Add(a + 1); tr.Add(a + 1); tr.Add(b); tr.Add(b + 1); }
+                    else { tr.Add(a); tr.Add(a + 1); tr.Add(b); tr.Add(a + 1); tr.Add(b + 1); tr.Add(b); }
+                }
+            var m = new Mesh { name = key };
+            m.SetVertices(v); m.SetNormals(nr); m.SetUVs(0, uv); m.SetTriangles(tr, 0); m.RecalculateBounds();
+            meshes[key] = m;
+            return m;
+        }
+
+        static readonly float[] LimbProf = { 0f, 0f, 0.01f, 0.85f, 0.05f, 0.97f, 0.22f, 1.08f, 0.55f, 0.97f, 0.9f, 0.8f, 0.99f, 0.7f, 1f, 0f };
+        static readonly float[] TorsoProf = { 0f, 0f, 0.015f, 0.75f, 0.09f, 0.95f, 0.3f, 0.8f, 0.55f, 0.97f, 0.8f, 1.04f, 0.93f, 0.8f, 0.985f, 0.5f, 1f, 0f };
+
+        /// <summary>Head sphere with a narrower jaw and chin.</summary>
+        static Mesh HeadMesh()
+        {
+            if (meshes.TryGetValue("head", out var c)) return c;
+            var src = SpherePart(0, 180, -180, 180, 48, 32);
+            var m = Object.Instantiate(src); m.name = "head";
+            var vs = m.vertices;
+            for (int i = 0; i < vs.Length; i++)
+            {
+                var p = vs[i];
+                float k = Mathf.Clamp01((0.06f - p.y) / 0.56f); k *= k * (3f - 2f * k);
+                p.x *= 1f - 0.30f * k; p.z *= 1f - 0.12f * k;
+                if (p.z > 0 && p.y < 0) p.z += 0.03f * k;              // chin juts forward
+                p.y *= 1f + 0.05f * k;
+                vs[i] = p;
+            }
+            m.vertices = vs; m.RecalculateNormals(); m.RecalculateBounds();
+            meshes["head"] = m;
+            return m;
+        }
+
         static GameObject MeshPart(Transform parent, Mesh mesh, Vector3 pos, Vector3 scale, Material mat, string name = "mesh")
         {
             var g = new GameObject(name);
@@ -113,7 +169,7 @@ namespace PrisonBreak
                 => Add(MeshPart(p, mesh, pos, scale, m), Color.white);
             // capsule from a pivot, hanging down by `len` with radius `r`
             public GameObject Limb(Transform pivot, float len, float r, Material m, float xs = 1f, float zs = 1f)
-                => Prim(pivot, PrimitiveType.Capsule, new Vector3(0, -len / 2f, 0), new Vector3(2 * r * xs, len / 2f, 2 * r * zs), m);
+                => Mesh(pivot, Lathe("limb", LimbProf, true), Vector3.zero, new Vector3(r * xs, len, r * zs), m);
         }
 
         static Transform Pivot(Transform parent, Vector3 pos, string name)
@@ -197,7 +253,7 @@ namespace PrisonBreak
             R.Body = body;
 
             Color skinC = Skins.SkinTones[L.Tone % Skins.SkinTones.Length];
-            var skinM = CMat(skinC, null, 0.28f);
+            var skinM = CMat(skinC, null, 0.35f);
             var shirtTex = Skins.Fabric("shirt", L.Uni, 1f, 1f, L.Camo, new Color32((byte)(L.Uni.r * 0.55f), (byte)(L.Uni.g * 0.5f), (byte)(L.Uni.b * 0.4f), 255));
             var pantsTex = Skins.Fabric("pants", L.Pants, 1f, 1.2f, L.Camo, new Color32((byte)(L.Pants.r * 0.55f), (byte)(L.Pants.g * 0.5f), (byte)(L.Pants.b * 0.4f), 255));
             var shirt = CMat(new Color(0.72f, 0.72f, 0.72f), shirtTex, 0.06f, 0f, 0f, 2f);
@@ -224,8 +280,7 @@ namespace PrisonBreak
 
             // ---- torso: pelvis, belly, chest
             b.Prim(body, PrimitiveType.Sphere, new Vector3(0, 0.96f, 0), new Vector3(0.36f, 0.2f, 0.24f), pants);
-            b.Prim(body, PrimitiveType.Sphere, new Vector3(0, 1.1f, 0), new Vector3(0.36f, 0.3f, 0.24f), shirt);
-            b.Prim(body, PrimitiveType.Sphere, new Vector3(0, 1.3f, 0), new Vector3(0.44f, 0.36f, 0.27f), shirt);
+            b.Mesh(body, Lathe("torso", TorsoProf, false), new Vector3(0, 0.93f, 0), new Vector3(0.215f, 0.6f, 0.135f), shirt);
             b.Prim(body, PrimitiveType.Cube, new Vector3(0, 0.99f, 0), new Vector3(0.37f, 0.045f, 0.255f), leather);          // belt
             b.Prim(body, PrimitiveType.Cube, new Vector3(0, 0.99f, 0.128f), new Vector3(0.06f, 0.04f, 0.012f), steel);         // buckle
             b.Prim(body, PrimitiveType.Capsule, new Vector3(0, 1.43f, 0), new Vector3(0.12f, 0.06f, 0.1f), skinM);              // neck base
@@ -247,7 +302,7 @@ namespace PrisonBreak
             R.Head = Pivot(body, new Vector3(0, 1.7f, 0), "head"); R.Head.localScale = Vector3.one * 1.22f;
             var faceTex = Skins.Face(L.FaceKey, L.Tone, L.Seed % 5, L.Eye, L.Beard, L.Scar, L.Female);
             var faceM = CMat(Color.white, faceTex, 0.3f);
-            b.Mesh(R.Head, SpherePart(), Vector3.zero, new Vector3(0.215f, 0.265f, 0.235f), faceM);
+            b.Mesh(R.Head, HeadMesh(), Vector3.zero, new Vector3(0.215f, 0.265f, 0.235f), faceM);
             b.Prim(R.Head, PrimitiveType.Sphere, new Vector3(0, -0.035f, 0.118f), new Vector3(0.036f, 0.048f, 0.05f), skinM);   // nose
             b.Prim(R.Head, PrimitiveType.Sphere, new Vector3(-0.108f, -0.005f, -0.005f), new Vector3(0.03f, 0.06f, 0.045f), skinM);    // ears
             b.Prim(R.Head, PrimitiveType.Sphere, new Vector3(0.108f, -0.005f, -0.005f), new Vector3(0.03f, 0.06f, 0.045f), skinM);
@@ -503,13 +558,13 @@ namespace PrisonBreak
                 var leg = Pivot(body, new Vector3(x, 0.5f, z), "leg");
                 if (front)
                 {
-                    b.Limb(leg, 0.5f, 0.045f, fur);
+                    b.Limb(leg, 0.5f, 0.058f, fur);
                     b.Prim(leg, PrimitiveType.Sphere, new Vector3(0, -0.5f, 0.02f), new Vector3(0.08f, 0.05f, 0.12f), furD);
                 }
                 else
                 {
                     b.Prim(leg, PrimitiveType.Capsule, new Vector3(0, -0.12f, -0.05f), new Vector3(0.12f, 0.15f, 0.12f), furD).transform.localRotation = Quaternion.Euler(-20, 0, 0);
-                    b.Limb(leg, 0.5f, 0.04f, fur);
+                    b.Limb(leg, 0.5f, 0.055f, fur);
                     b.Prim(leg, PrimitiveType.Sphere, new Vector3(0, -0.5f, 0.02f), new Vector3(0.08f, 0.05f, 0.12f), furD);
                 }
                 R.DogLegs[k++] = leg;
