@@ -26,6 +26,14 @@ namespace PrisonBreak
             AssetDatabase.SaveAssets();
         }
 
+        [MenuItem("Cellblock Escape/Regenerate C# project files")]
+        public static void SyncProjects()
+        {
+            var t = typeof(Editor).Assembly.GetType("UnityEditor.SyncVS");
+            t?.GetMethod("SyncSolution", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)?.Invoke(null, null);
+            if (Application.isBatchMode) EditorApplication.Exit(0);
+        }
+
         [MenuItem("Cellblock Escape/Build Windows player")]
         public static void Build()
         {

@@ -36,6 +36,9 @@ Levels 1-3 are hand-built; 4-12 are procedurally generated with locked doors, ke
 ## Download
 Grab `CellblockEscape3D-win-x64.zip` from the [latest release](../../releases/latest), unzip and run `CellblockEscape3D.exe`.
 
+## Edit the levels in Visual Studio
+Open `CellblockEscape3D.slnx`. Levels 1-3 are hand-drawn tile maps in `Assets/Scripts/World.cs` (`Level0`/`Level1`/`Level2`); levels 4-12 come from `World.Generate`, and the boss table is in `Bosses.cs`. If the C# projects are missing, open the folder in Unity once (or use the menu **Cellblock Escape > Regenerate C# project files**).
+
 ## Build from source
 Open the folder in Unity 6000.6 (or run the editor menu **Cellblock Escape > Build Windows player**). Everything is generated in code: models from primitives, textures and sounds are procedural, faces are painted at runtime.
 
