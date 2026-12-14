@@ -58,7 +58,7 @@ namespace PrisonBreak
         /// <summary>UV sphere whose front (+Z) is the centre (u = 0.5) of the texture. Angles in degrees.</summary>
         static Mesh SpherePart(float thetaMin = 0, float thetaMax = 180, float phiMin = -180, float phiMax = 180, int seg = 40, int rings = 28)
         {
-            string key = $"{thetaMin}_{thetaMax}_{phiMin}_{phiMax}";
+            string key = $"{thetaMin}_{thetaMax}_{phiMin}_{phiMax}_{seg}_{rings}";
             if (meshes.TryGetValue(key, out var cached)) return cached;
             var verts = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
             int cols = Mathf.Max(2, Mathf.RoundToInt(seg * (phiMax - phiMin) / 360f)), rows = Mathf.Max(2, Mathf.RoundToInt(rings * (thetaMax - thetaMin) / 180f));
@@ -123,19 +123,45 @@ namespace PrisonBreak
         static readonly float[] TorsoProf = { 0f, 0f, 0.015f, 0.75f, 0.09f, 0.95f, 0.3f, 0.8f, 0.55f, 0.97f, 0.8f, 1.04f, 0.93f, 0.8f, 0.985f, 0.5f, 1f, 0f };
 
         /// <summary>Head sphere with a narrower jaw and chin.</summary>
+        static float G(float d, float s) => Mathf.Exp(-(d * d) / (2f * s * s));
+
+        /// <summary>Sculpted head: jaw, brow ridge, eye sockets, cheekbones, nose, lips and chin are pushed out of a dense sphere.</summary>
         static Mesh HeadMesh()
         {
             if (meshes.TryGetValue("head", out var c)) return c;
-            var src = SpherePart(0, 180, -180, 180, 48, 32);
+            var src = SpherePart(0, 180, -180, 180, 128, 80);
             var m = Object.Instantiate(src); m.name = "head";
             var vs = m.vertices;
             for (int i = 0; i < vs.Length; i++)
             {
-                var p = vs[i];
+                var p0 = vs[i];
+                var p = p0;
+                float ph = Mathf.Atan2(p0.x, p0.z) * Mathf.Rad2Deg;                  // 0 = straight ahead
+                float la = Mathf.Asin(Mathf.Clamp(p0.y / 0.5f, -1f, 1f)) * Mathf.Rad2Deg;   // +up
                 float k = Mathf.Clamp01((0.06f - p.y) / 0.56f); k *= k * (3f - 2f * k);
                 p.x *= 1f - 0.30f * k; p.z *= 1f - 0.12f * k;
-                if (p.z > 0 && p.y < 0) p.z += 0.03f * k;              // chin juts forward
+                if (p.z > 0 && p.y < 0) p.z += 0.03f * k;                            // chin juts forward
                 p.y *= 1f + 0.05f * k;
+                if (Mathf.Abs(ph) < 80f && p0.z > 0)
+                {
+                    float a = Mathf.Abs(ph);
+                    float d = 0f;
+                    d += 0.050f * G(ph, 3.2f) * G(la + 13f, 5.5f);                   // nose tip
+                    d += 0.030f * G(ph, 3.4f) * G(la - 2f, 11f) * Mathf.Clamp01((la + 20f) / 12f);   // nose bridge
+                    d += 0.032f * (G(ph - 6.5f, 2.8f) + G(ph + 6.5f, 2.8f)) * G(la + 12f, 3.6f);     // nostril wings
+                    d -= 0.020f * G(ph, 2.2f) * G(la + 19f, 2.2f);                   // under-nose dip
+                    d += 0.030f * G(la - 19.5f, 4f) * Mathf.Clamp01((38f - a) / 14f);                // brow ridge
+                    d -= 0.040f * (G(ph - 14f, 5.2f) + G(ph + 14f, 5.2f)) * G(la - 11f, 4.6f);       // eye sockets
+                    d += 0.024f * (G(ph - 24f, 7.5f) + G(ph + 24f, 7.5f)) * G(la + 5f, 8f);          // cheekbones
+                    d += 0.026f * G(ph, 8.5f) * G(la + 31.5f, 2.9f);                                 // upper lip
+                    d += 0.030f * G(ph, 8f) * G(la + 36.5f, 3.1f);                                   // lower lip
+                    d -= 0.016f * G(ph, 9f) * G(la + 34f, 0.95f);                                    // mouth line
+                    d -= 0.014f * G(ph, 8f) * G(la + 41.5f, 3f);                                     // under-lip dip
+                    d += 0.034f * G(ph, 8.5f) * G(la + 52f, 6f);                                     // chin
+                    d += 0.012f * G(la - 36f, 9f) * Mathf.Clamp01((40f - a) / 20f);                  // forehead
+                    var dir = p0.normalized; d *= 0.5f;
+                    p += dir * d;
+                }
                 vs[i] = p;
             }
             m.vertices = vs; m.RecalculateNormals(); m.RecalculateBounds();
@@ -253,6 +279,7 @@ namespace PrisonBreak
             R.Body = body;
 
             Color skinC = Skins.SkinTones[L.Tone % Skins.SkinTones.Length];
+            if (Skins.TryPhotoSkin(L.FaceKey, L.Seed % 5, Skins.SkinTones[L.Tone % Skins.SkinTones.Length], out Color photoSkin)) skinC = photoSkin;
             var skinM = CMat(skinC, null, 0.35f);
             var shirtTex = Skins.Fabric("shirt", L.Uni, 1f, 1f, L.Camo, new Color32((byte)(L.Uni.r * 0.55f), (byte)(L.Uni.g * 0.5f), (byte)(L.Uni.b * 0.4f), 255));
             var pantsTex = Skins.Fabric("pants", L.Pants, 1f, 1.2f, L.Camo, new Color32((byte)(L.Pants.r * 0.55f), (byte)(L.Pants.g * 0.5f), (byte)(L.Pants.b * 0.4f), 255));
@@ -299,20 +326,23 @@ namespace PrisonBreak
             R.ArmL.localRotation = Quaternion.identity;
 
             // ---- head
-            R.Head = Pivot(body, new Vector3(0, 1.71f, 0), "head"); R.Head.localScale = Vector3.one * 1.15f;
+            R.Head = Pivot(body, new Vector3(0, 1.745f, 0), "head"); R.Head.localScale = Vector3.one * 1.43f;
             var faceTex = Skins.Face(L.FaceKey, L.Tone, L.Seed % 5, L.Eye, L.Beard, L.Scar, L.Female);
             var faceM = CMat(Color.white, faceTex, 0.3f);
             if (Skins.HasPhoto(L.FaceKey, L.Seed % 5, out _))
             {
-                faceM = new Material(faceM);            // own copy: matte and slightly self-lit so photos stay readable in the dark and under the flashlight
-                faceM.SetFloat("_Glossiness", 0.05f);
-                faceM.color = new Color(0.78f, 0.78f, 0.78f);
+                faceM = new Material(Shader.Find("Unlit/Texture")) { mainTexture = faceTex };   // unlit: photos stay bright and readable in dark corridors
             }
             bool hasPhoto = Skins.HasPhoto(L.FaceKey, L.Seed % 5, out Color photoHair);
             b.Mesh(R.Head, HeadMesh(), Vector3.zero, new Vector3(0.215f, 0.265f, 0.235f), faceM);
-            if (!hasPhoto) b.Prim(R.Head, PrimitiveType.Sphere, new Vector3(0, -0.035f, 0.118f), new Vector3(0.036f, 0.048f, 0.05f), skinM);   // nose
-            b.Prim(R.Head, PrimitiveType.Sphere, new Vector3(-0.108f, -0.005f, -0.005f), new Vector3(0.03f, 0.06f, 0.045f), skinM);    // ears
-            b.Prim(R.Head, PrimitiveType.Sphere, new Vector3(0.108f, -0.005f, -0.005f), new Vector3(0.03f, 0.06f, 0.045f), skinM);
+            if (false) b.Prim(R.Head, PrimitiveType.Sphere, new Vector3(0, -0.035f, 0.118f), new Vector3(0.036f, 0.048f, 0.05f), skinM);   // nose
+            foreach (float sx in new[] { -1f, 1f })   // ears: outer rim plus darker inner bowl, angled out from the head
+            {
+                var ear = b.Prim(R.Head, PrimitiveType.Sphere, new Vector3(sx * 0.1f, -0.012f, -0.012f), new Vector3(0.022f, 0.078f, 0.05f), skinM);
+                ear.transform.localRotation = Quaternion.Euler(0, sx * 20f, sx * -8f);
+                var bowl = b.Prim(R.Head, PrimitiveType.Sphere, new Vector3(sx * 0.108f, -0.012f, 0.0f), new Vector3(0.008f, 0.052f, 0.03f), CMat(skinC * 0.62f, null, 0.2f));
+                bowl.transform.localRotation = Quaternion.Euler(0, sx * 20f, sx * -8f);
+            }
             b.Prim(R.Head, PrimitiveType.Capsule, new Vector3(0, -0.14f, -0.01f), new Vector3(0.1f, 0.05f, 0.1f), skinM);             // neck
             // 3D eyeballs (glossy sclera + iris texture) with upper eyelids
             if (!hasPhoto)

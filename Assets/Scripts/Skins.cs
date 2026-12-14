@@ -95,21 +95,33 @@ namespace PrisonBreak
             catch { return null; }
         }
 
+        /// <summary>Skin colour of the person in the photo (cheek/forehead average), brightened so it matches the face under the unlit material.</summary>
+        public static Color PhotoSkin(Texture2D photo, Color tone)
+        {
+            Color avg = Color.black; int cnt = 0;
+            for (int i = 0; i < 24; i++) { avg += photo.GetPixelBilinear(0.38f + 0.24f * (i % 6) / 5f, 0.42f + 0.2f * (i / 6) / 3f); cnt++; }
+            avg /= cnt; avg.a = 1;
+            Color c = Color.Lerp(tone, avg, 0.97f);
+            float gain = Mathf.Clamp(0.5f / Mathf.Max(0.05f, c.grayscale), 1f, 2.2f);
+            var lit = new Color(Mathf.Clamp01(c.r * gain), Mathf.Clamp01(c.g * gain), Mathf.Clamp01(c.b * gain), 1f);
+            return Color.Lerp(new Color(lit.grayscale, lit.grayscale, lit.grayscale, 1f), lit, 0.72f);
+        }
+
+        public static bool TryPhotoSkin(string key, int variant, Color32 tone, out Color skin)
+        {
+            skin = Color.gray; var p = LoadPhoto(key, variant);
+            if (p == null) return false;
+            skin = PhotoSkin(p, tone); return true;
+        }
+
         /// <summary>Wraps an ordinary front-facing portrait photo onto the front of the head.</summary>
         static Texture2D PhotoFace(Texture2D photo, Color32 tone)
         {
-            const int W = 1024, H = 512;
+            const int W = 1536, H = 768;
             var px = new Color32[W * H];
-            // average colour of the middle of the photo = skin colour for the rest of the head
-            Color avg = Color.black; int cnt = 0;
-            for (int i = 0; i < 24; i++)
-            {
-                avg += photo.GetPixelBilinear(0.4f + 0.2f * (i % 6) / 5f, 0.35f + 0.2f * (i / 6) / 3f); cnt++;
-            }
-            avg /= cnt; avg.a = 1;
-            Color baseC = Color.Lerp((Color)tone, avg, 0.85f);
+            Color baseC = PhotoSkin(photo, tone);
             float aspect = photo.height / (float)photo.width;
-            const float halfU = 0.17f;
+            const float halfU = 0.2f;
             float phiMax = halfU * 2f * Mathf.PI;
             bool tight = aspect <= 1.25f;                                // already a tight face crop (recommended: square)
             float halfV = halfU * W / H * (tight ? 1.0f : 1.3f);
@@ -121,11 +133,14 @@ namespace PrisonBreak
             var lums = new List<float>();
             for (int iy = 0; iy < 20; iy++) for (int ix = 0; ix < 20; ix++)
             {
-                var q = photo.GetPixelBilinear(0.5f + (ix / 19f - 0.5f) * cropW, vMid + (iy / 19f - 0.5f) * cropH);
+                var q = photo.GetPixelBilinear(0.5f + (ix / 19f - 0.5f) * cropW * 0.6f, vMid + (iy / 19f - 0.5f) * cropH * 0.7f);
                 lums.Add(q.grayscale);
             }
             lums.Sort();
-            float lo = lums[8], hi = Mathf.Max(lums[391], lo + 0.1f);
+            float lo = lums[12], hi = Mathf.Max(lums[388], lo + 0.1f);
+            float meanN = 0f; foreach (var lv in lums) meanN += Mathf.Clamp01((lv - lo) / (hi - lo)) ;
+            meanN = Mathf.Clamp(meanN / lums.Count * 0.88f + 0.08f, 0.15f, 0.85f);
+            float gam = Mathf.Clamp(Mathf.Log(0.56f) / Mathf.Log(meanN), 0.35f, 1.3f);
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
@@ -140,8 +155,12 @@ namespace PrisonBreak
                     {
                         float m = 1f - Mathf.SmoothStep(0.86f, 1f, Mathf.Max(r, Mathf.Abs(px01) * 0.97f));
                         var s = photo.GetPixelBilinear(0.5f + px01 * 0.5f * cropW, vMid + py01 * 0.5f * cropH);
-                        s = new Color((s.r - lo) / (hi - lo) * 0.88f + 0.08f, (s.g - lo) / (hi - lo) * 0.88f + 0.08f, (s.b - lo) / (hi - lo) * 0.88f + 0.08f);
-                        s = new Color((s.r - 0.5f) * 1.45f + 0.5f, (s.g - 0.5f) * 1.45f + 0.5f, (s.b - 0.5f) * 1.45f + 0.5f);
+                        float L0 = Mathf.Max(0.02f, s.grayscale);
+                        float L1 = Mathf.Pow(Mathf.Clamp01((L0 - lo) / (hi - lo) * 0.88f + 0.08f), gam);
+                        L1 = Mathf.Clamp01((L1 - 0.5f) * 1.25f + 0.55f);
+                        float kk = Mathf.Min(L1 / L0, 3.5f);                 // change brightness only, keep the photo colours
+                        s = new Color(Mathf.Clamp01(s.r * kk), Mathf.Clamp01(s.g * kk), Mathf.Clamp01(s.b * kk));
+                        s = Color.Lerp(new Color(L1, L1, L1), s, 0.72f);                 // brightening inflates saturation, which turned everyone orange-brown
                         c = Color.Lerp(c, s * shade, m);
                     }
                     c.a = 1; px[y * W + x] = c;

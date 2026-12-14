@@ -27,6 +27,7 @@ sealed class Enemy
 
     public int SpriteIdx => IsBoss ? 6 + BossId : (int)K;
     public bool Has(int f) => (Flags & f) != 0;
+    public const float EnemyHpScale = 0.75f;   // 1 = original difficulty; lower = enemies die faster
 
     public static Enemy Make(Kind k, float x, float y, Random r, int level)
     {
@@ -46,7 +47,7 @@ sealed class Enemy
                 e.Hp = 50; e.Speed = 2.0f; e.Range = 9; e.Vision = 11; e.Dmg0 = 5; e.Dmg1 = 9; e.Cool0 = 0.9f; e.Cool1 = 1.6f; e.Radius = 0.28f; e.Scale = 0.8f; break;
         }
         e.Hp *= 1f + 0.05f * level;       // later prisons are tougher
-        e.MaxHp = e.Hp;
+        e.Hp *= EnemyHpScale; e.MaxHp = e.Hp;
         e.AttackTimer = e.Cool1;
         return e;
     }
@@ -57,7 +58,7 @@ sealed class Enemy
         var e = new Enemy
         {
             K = Kind.Boss, IsBoss = true, BossId = id, Def = d, X = x, Y = y, Facing = (float)(r.NextDouble() * Math.PI * 2),
-            Hp = d.Hp, MaxHp = d.Hp, Speed = d.Speed, Range = d.Range, Vision = d.Vision, Dmg0 = d.D0, Dmg1 = d.D1,
+            Hp = d.Hp * EnemyHpScale, MaxHp = d.Hp * EnemyHpScale, Speed = d.Speed, Range = d.Range, Vision = d.Vision, Dmg0 = d.D0, Dmg1 = d.D1,
             Cool0 = d.Cool0, Cool1 = d.Cool1, Radius = d.Radius, Scale = d.Scale, Acc0 = d.Acc0, AccFall = d.AccFall,
             FirstReact = d.FirstReact, Flags = d.Flags, BurstN = d.BurstN, Melee = (d.Flags & BF.Melee) != 0
         };
