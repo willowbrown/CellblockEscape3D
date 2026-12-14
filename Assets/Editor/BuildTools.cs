@@ -69,5 +69,21 @@ namespace PrisonBreak
             Debug.Log("BUILD RESULT: " + report.summary.result + " errors=" + report.summary.totalErrors + " size=" + report.summary.totalSize);
             EditorApplication.Exit(report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
         }
+
+        /// <summary>Builds the macOS player (Intel + Apple Silicon). Run after Build() so Assets/Scenes/Main.unity exists.</summary>
+        public static void BuildMac()
+        {
+            Directory.CreateDirectory("Build-mac");
+            UnityEditor.OSXStandalone.UserBuildSettings.architecture = UnityEditor.Build.OSArchitecture.x64ARM64;
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { "Assets/Scenes/Main.unity" },
+                locationPathName = "Build-mac/CellblockEscape3D.app",
+                target = BuildTarget.StandaloneOSX,
+                options = BuildOptions.None,
+            });
+            Debug.Log("MAC BUILD RESULT: " + report.summary.result + " errors=" + report.summary.totalErrors + " size=" + report.summary.totalSize);
+            EditorApplication.Exit(report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
+        }
     }
 }
