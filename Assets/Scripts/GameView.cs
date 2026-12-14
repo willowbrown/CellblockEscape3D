@@ -539,7 +539,7 @@ namespace PrisonBreak
                     {
                         float px = b.X - Mathf.Cos(a * Mathf.Deg2Rad) * d, py = b.Y - Mathf.Sin(a * Mathf.Deg2Rad) * d;
                         if (game.W.Walkable(px, py, 0.3f) && game.W.HasLOS(px, py, b.X, b.Y))
-                        { game.PX = px; game.PY = py; game.Ang = Mathf.Atan2(b.Y - py, b.X - px); b.State = 1; goto placed; }
+                        { game.PX = px; game.PY = py; game.Ang = Mathf.Atan2(b.Y - py, b.X - px); b.State = 1; b.Facing = Mathf.Atan2(py - b.Y, px - b.X); goto placed; }
                     }
             placed:;
             }

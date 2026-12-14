@@ -307,13 +307,22 @@ namespace PrisonBreak
             b.Prim(R.Head, PrimitiveType.Sphere, new Vector3(-0.108f, -0.005f, -0.005f), new Vector3(0.03f, 0.06f, 0.045f), skinM);    // ears
             b.Prim(R.Head, PrimitiveType.Sphere, new Vector3(0.108f, -0.005f, -0.005f), new Vector3(0.03f, 0.06f, 0.045f), skinM);
             b.Prim(R.Head, PrimitiveType.Capsule, new Vector3(0, -0.14f, -0.01f), new Vector3(0.1f, 0.05f, 0.1f), skinM);             // neck
-            if (L.Glow)
+            // 3D eyeballs (glossy sclera + iris texture) with upper eyelids
+            {
+                var eyeM = L.Glow ? CMat(L.Eye, Skins.Eye(L.Eye, L.Seed), 0.9f, 0f, 1.4f) : CMat(Color.white, Skins.Eye(L.Eye, L.Seed), 0.92f);
+                var lidM = CMat(skinC * 0.96f, null, 0.3f);
                 foreach (float sx in new[] { -1f, 1f })
                 {
                     float ph = sx * 13.7f * Mathf.Deg2Rad, lat = 13.5f * Mathf.Deg2Rad;
-                    var dir = new Vector3(Mathf.Sin(ph) * Mathf.Cos(lat) * 0.107f, Mathf.Sin(lat) * 0.132f, Mathf.Cos(ph) * Mathf.Cos(lat) * 0.117f);
-                    b.Prim(R.Head, PrimitiveType.Sphere, dir * 1.005f, new Vector3(0.03f, 0.016f, 0.012f), CMat(L.Eye, null, 0.2f, 0f, 3f));
+                    var dir = new Vector3(Mathf.Sin(ph) * Mathf.Cos(lat) * 0.107f, Mathf.Sin(lat) * 0.1325f, Mathf.Cos(ph) * Mathf.Cos(lat) * 0.1175f) * 0.9f;
+                    var eye = b.Mesh(R.Head, SpherePart(), dir, Vector3.one * 0.034f, eyeM);
+                    eye.transform.localRotation = Quaternion.Euler(-3f, sx * 4f, 0);
+                    var lid = b.Mesh(R.Head, SpherePart(0, 76), dir + new Vector3(0, 0.0012f, 0.0006f), Vector3.one * 0.0375f, lidM);
+                    lid.transform.localRotation = Quaternion.Euler(-12f, sx * 4f, 0);
+                    var lower = b.Mesh(R.Head, SpherePart(124, 180), dir + new Vector3(0, -0.0008f, 0.0003f), Vector3.one * 0.0365f, lidM);
+                    lower.transform.localRotation = Quaternion.Euler(-4f, sx * 4f, 0);
                 }
+            }
             // hair
             var hairM = CMat(Color.white, Skins.Hair(L.Hair, L.Seed % 5), 0.25f);
             bool hairVisible = !L.Bald && L.Head != 1 && L.Head != 2 && L.Head != 5;

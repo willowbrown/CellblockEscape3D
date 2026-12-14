@@ -84,7 +84,7 @@ namespace PrisonBreak
                         col = Color.Lerp(col, skin * 0.55f, 0.35f * sock);
                         // eyeball
                         float e2 = Sq(ex / 0.0235f) + Sq(ey / 0.0125f);
-                        if (e2 < 1f)
+                        if (false && e2 < 1f)
                         {
                             var white = new Color(0.93f, 0.9f, 0.88f) * (0.85f + 0.15f * (1 - e2));
                             float ir = Mathf.Sqrt(Sq(ex - side * -0.0f) + Sq(ey * 1.6f));
@@ -155,6 +155,41 @@ namespace PrisonBreak
                     }
                     // back of the head and neck get darker, hairline gradient is handled by the hair mesh
                     px[y * W + x] = col;
+                }
+            var t = Finish(px, W, H, false);
+            t.wrapMode = TextureWrapMode.Repeat;
+            cache[ck] = t;
+            return t;
+        }
+
+        public static Texture2D Eye(Color32 iris, int seed)
+        {
+            string ck = $"eye_{iris.r}_{iris.g}_{iris.b}_{seed % 4}";
+            if (cache.TryGetValue(ck, out var tx)) return tx;
+            const int W = 256, H = 128;
+            var px = new Color32[W * H];
+            Color ir = iris;
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float u = (x + 0.5f) / W, v = (y + 0.5f) / H;
+                    float ph = (u - 0.5f) * 2f * Mathf.PI, la = (0.5f - v) * Mathf.PI;
+                    float d = Mathf.Sqrt(ph * ph + la * la);
+                    float ang = Mathf.Atan2(la, ph);
+                    Color c = new Color(0.93f, 0.91f, 0.88f) * (0.94f + 0.06f * Noise(x * 0.3f, y * 0.3f, 2));
+                    float vein = Mathf.Clamp01(Noise(x * 0.15f, y * 0.4f, 5) - 0.62f) * 2.2f * Mathf.Clamp01((d - 0.5f) / 0.5f);
+                    c = Color.Lerp(c, new Color(0.8f, 0.45f, 0.42f), Mathf.Clamp01(vein) * 0.5f);
+                    if (d < 0.43f)
+                    {
+                        float fib = 0.65f + 0.45f * Noise(ang * 6f + 20f, d * 22f, seed % 4) + 0.2f * Mathf.Sin(ang * 36f);
+                        Color irc = ir * (0.55f + 0.7f * fib);
+                        irc = Color.Lerp(irc, ir * 1.5f + new Color(0.1f, 0.08f, 0.04f), Mathf.Clamp01((0.3f - d) * 5f) * 0.5f);
+                        float limb = Mathf.Clamp01((d - 0.34f) / 0.09f);
+                        irc = Color.Lerp(irc, new Color(0.04f, 0.04f, 0.05f), limb * 0.85f);
+                        c = Color.Lerp(c, irc, Mathf.Clamp01((0.43f - d) * 60f));
+                        if (d < 0.17f) c = Color.Lerp(c, new Color(0.01f, 0.01f, 0.012f), Mathf.Clamp01((0.17f - d) * 60f));
+                    }
+                    px[y * W + x] = new Color32((byte)(Mathf.Clamp01(c.r) * 255), (byte)(Mathf.Clamp01(c.g) * 255), (byte)(Mathf.Clamp01(c.b) * 255), 255);
                 }
             var t = Finish(px, W, H, false);
             t.wrapMode = TextureWrapMode.Repeat;
