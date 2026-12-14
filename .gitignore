@@ -10,10 +10,5 @@
 *.sln
 !CellblockEscape3D.slnx
 *.log
-Assets/StreamingAssets/Faces/*.png
-Assets/StreamingAssets/Faces/*.jpg
-Assets/StreamingAssets/Faces/*.jpeg
-Assets/StreamingAssets/Faces/*.png.meta
-Assets/StreamingAssets/Faces/*.jpg.meta
 Assets/Resources/Faces/*.png
 Assets/Resources/Faces/*.png.meta
