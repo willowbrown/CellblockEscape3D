@@ -50,12 +50,78 @@ namespace PrisonBreak
             return t;
         }
 
+        // ------------------------------------------------------------------ real photos
+        static Texture2D LoadPhoto(string key, int variant)
+        {
+            try
+            {
+                string dir = System.IO.Path.Combine(Application.streamingAssetsPath, "Faces");
+                if (!System.IO.Directory.Exists(dir)) return null;
+                var files = new List<string>();
+                foreach (var f in System.IO.Directory.GetFiles(dir))
+                {
+                    string n = System.IO.Path.GetFileNameWithoutExtension(f).ToLowerInvariant();
+                    string ext = System.IO.Path.GetExtension(f).ToLowerInvariant();
+                    if ((ext != ".png" && ext != ".jpg" && ext != ".jpeg") || n == "readme") continue;
+                    if (n == key || (n.StartsWith(key + "_") && int.TryParse(n.Substring(key.Length + 1), out _))) files.Add(f);
+                }
+                if (files.Count == 0) return null;
+                files.Sort();
+                var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                return t.LoadImage(System.IO.File.ReadAllBytes(files[variant % files.Count])) ? t : null;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>Wraps an ordinary front-facing portrait photo onto the front of the head.</summary>
+        static Texture2D PhotoFace(Texture2D photo, Color32 tone)
+        {
+            const int W = 1024, H = 512;
+            var px = new Color32[W * H];
+            // average colour of the middle of the photo = skin colour for the rest of the head
+            Color avg = Color.black; int cnt = 0;
+            for (int i = 0; i < 24; i++)
+            {
+                avg += photo.GetPixelBilinear(0.4f + 0.2f * (i % 6) / 5f, 0.35f + 0.2f * (i / 6) / 3f); cnt++;
+            }
+            avg /= cnt; avg.a = 1;
+            Color baseC = Color.Lerp((Color)tone, avg, 0.85f);
+            float aspect = photo.height / (float)photo.width;
+            const float halfU = 0.115f;                         // photo covers +-41 degrees around the front
+            float phiMax = halfU * 2f * Mathf.PI;
+            float halfV = halfU * W * aspect / H * 0.5f * 1.0f; // keep the photo's aspect ratio
+            halfV = Mathf.Min(halfV * 2f, 0.45f);
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float u = (x + 0.5f) / W - 0.5f, v = (y + 0.5f) / H - 0.5f;
+                    float shade = 1f - Mathf.Abs(u) * 0.5f;
+                    Color c = baseC * shade;
+                    float phi = u * 2f * Mathf.PI;
+                    float px01 = Mathf.Sin(phi) / Mathf.Sin(phiMax);           // planar (cylindrical) projection
+                    float py01 = (v - 0.02f) / halfV;
+                    float r = Mathf.Sqrt(px01 * px01 + py01 * py01 * 0.8f);
+                    if (Mathf.Abs(phi) < phiMax && Mathf.Abs(py01) < 1f)
+                    {
+                        float m = 1f - Mathf.SmoothStep(0.72f, 1f, Mathf.Max(r, Mathf.Abs(px01) * 0.9f));
+                        var s = photo.GetPixelBilinear(0.5f + px01 * 0.5f, 0.5f + py01 * 0.5f);
+                        c = Color.Lerp(c, s * shade, m);
+                    }
+                    c.a = 1; px[y * W + x] = c;
+                }
+            var t = Finish(px, W, H, false);
+            t.wrapMode = TextureWrapMode.Repeat;
+            return t;
+        }
+
         // ------------------------------------------------------------------ face
         /// <summary>Face painted onto an equirectangular head image (centre of the image = the front).</summary>
         public static Texture2D Face(string key, int toneIdx, int variant, Color32 eye, bool beard, bool scar, bool female = false)
         {
             string ck = $"face_{key}_{toneIdx}_{variant}_{beard}_{scar}";
             if (cache.TryGetValue(ck, out var tx)) return tx;
+            var photo = LoadPhoto(key, variant);
+            if (photo != null) { var pf = PhotoFace(photo, SkinTones[toneIdx % SkinTones.Length]); cache[ck] = pf; return pf; }
             var custom = Custom(key);
             if (custom != null) { cache[ck] = custom; return custom; }
 
