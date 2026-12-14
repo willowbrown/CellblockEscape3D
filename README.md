@@ -34,6 +34,8 @@ Levels 1-3 are hand-built; 4-12 are procedurally generated with locked doors, ke
 | F11 | Fullscreen |
 
 ## Download
+**Windows installer:** grab `CellblockEscape3D-Setup.zip` from the [latest release](../../releases/latest), unzip it and run `CellblockEscape3D-Setup.exe` (adds a Start menu entry and an uninstaller). Or use the portable zip below.
+
 Grab `CellblockEscape3D-win-x64.zip` from the [latest release](../../releases/latest), unzip and run `CellblockEscape3D.exe`.
 
 **macOS (Intel and Apple Silicon):** grab `CellblockEscape3D-mac.zip`, unzip, then right-click **Cellblock Escape 3D** and choose **Open** (the app is unsigned, so macOS asks you to confirm the first time).
