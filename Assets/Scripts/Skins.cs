@@ -109,12 +109,23 @@ namespace PrisonBreak
             avg /= cnt; avg.a = 1;
             Color baseC = Color.Lerp((Color)tone, avg, 0.85f);
             float aspect = photo.height / (float)photo.width;
-            const float halfU = 0.16f;
+            const float halfU = 0.17f;
             float phiMax = halfU * 2f * Mathf.PI;
-            float halfV = halfU * W / H * 1.3f;                      // patch is taller than wide, like a face
-            float cropW = 0.62f, cropH = cropW * aspect * 0.0f + 0.62f / aspect * 1.3f;
-            if (aspect < 1f) { cropH = 0.62f; cropW = cropH * aspect / 1.3f; }
-            float vMid = aspect >= 1f ? 0.62f : 0.5f;
+            bool tight = aspect <= 1.25f;                                // already a tight face crop (recommended: square)
+            float halfV = halfU * W / H * (tight ? 1.0f : 1.3f);
+            float vc = tight ? -0.02f : 0.02f;
+            float cropW = tight ? 1f : 0.62f, cropH = tight ? 1f : 0.62f / aspect * 1.3f;
+            if (!tight && aspect < 1f) { cropH = 0.62f; cropW = cropH * aspect / 1.3f; }
+            float vMid = tight ? 0.5f : 0.58f;
+            // auto-levels so dark, moody photos still read clearly on the head
+            var lums = new List<float>();
+            for (int iy = 0; iy < 20; iy++) for (int ix = 0; ix < 20; ix++)
+            {
+                var q = photo.GetPixelBilinear(0.5f + (ix / 19f - 0.5f) * cropW, vMid + (iy / 19f - 0.5f) * cropH);
+                lums.Add(q.grayscale);
+            }
+            lums.Sort();
+            float lo = lums[8], hi = Mathf.Max(lums[391], lo + 0.1f);
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
@@ -123,22 +134,25 @@ namespace PrisonBreak
                     Color c = baseC * shade;
                     float phi = u * 2f * Mathf.PI;
                     float px01 = Mathf.Sin(phi) / Mathf.Sin(phiMax);           // planar (cylindrical) projection
-                    float py01 = (v - 0.02f) / halfV;
-                    float r = Mathf.Sqrt(px01 * px01 + py01 * py01 * 0.8f);
+                    float py01 = (v - vc) / halfV;
+                    float r = Mathf.Sqrt(px01 * px01 + py01 * py01 * 0.6f);
                     if (Mathf.Abs(phi) < phiMax && Mathf.Abs(py01) < 1f)
                     {
-                        float m = 1f - Mathf.SmoothStep(0.72f, 1f, Mathf.Max(r, Mathf.Abs(px01) * 0.9f));
+                        float m = 1f - Mathf.SmoothStep(0.86f, 1f, Mathf.Max(r, Mathf.Abs(px01) * 0.97f));
                         var s = photo.GetPixelBilinear(0.5f + px01 * 0.5f * cropW, vMid + py01 * 0.5f * cropH);
+                        s = new Color((s.r - lo) / (hi - lo) * 0.88f + 0.08f, (s.g - lo) / (hi - lo) * 0.88f + 0.08f, (s.b - lo) / (hi - lo) * 0.88f + 0.08f);
+                        s = new Color((s.r - 0.5f) * 1.45f + 0.5f, (s.g - 0.5f) * 1.45f + 0.5f, (s.b - 0.5f) * 1.45f + 0.5f);
                         c = Color.Lerp(c, s * shade, m);
                     }
                     c.a = 1; px[y * W + x] = c;
                 }
             var t = Finish(px, W, H, false);
             t.wrapMode = TextureWrapMode.Repeat;
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-dumpfaces") >= 0) System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.persistentDataPath, "face_" + photo.GetHashCode() + ".png"), t.EncodeToPNG());
             return t;
         }
 
-        // ------------------------------------------------------------------ face
+        // ---------------------------------------------------------------- face
         /// <summary>Face painted onto an equirectangular head image (centre of the image = the front).</summary>
         public static Texture2D Face(string key, int toneIdx, int variant, Color32 eye, bool beard, bool scar, bool female = false)
         {

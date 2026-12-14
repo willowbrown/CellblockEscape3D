@@ -43,7 +43,7 @@ Open `CellblockEscape3D.slnx`. Levels 1-3 are hand-drawn tile maps in `Assets/Sc
 Open the folder in Unity 6000.6 (or run the editor menu **Cellblock Escape > Build Windows player**). Everything is generated in code: models from primitives, textures and sounds are procedural, faces are painted at runtime.
 
 ### Real photo faces
-Put ordinary front-facing portrait photos (png/jpg) in the `Faces` folder next to the game (`CellblockEscape3D_Data/StreamingAssets/Faces/`, or `Assets/StreamingAssets/Faces/` in the project) and they are wrapped onto the characters' heads at start-up. Names: `guard`, `riot`, `sniper`, `brute`, `boss_0` ... `boss_12` (add `guard_2.png` etc. for variety). See the README in that folder. Only use photos you have the rights to use, of people who agreed to appear.
+Put tight face crops (square, 512x512 is ideal: forehead to chin, ear to ear, face looking at the camera) as png/jpg in the `Faces` folder next to the game (`CellblockEscape3D_Data/StreamingAssets/Faces/`, or `Assets/StreamingAssets/Faces/` in the project) and they are wrapped onto the characters' heads at start-up. Names: `guard`, `riot`, `sniper`, `brute`, `boss_0` ... `boss_12` (add `guard_2.png` etc. for variety). See the README in that folder. Only use photos you have the rights to use, of people who agreed to appear.
 
 ## License
 MIT - see [LICENSE](LICENSE).

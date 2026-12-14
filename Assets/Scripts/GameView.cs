@@ -67,11 +67,11 @@ namespace PrisonBreak
 
             flashlight = new GameObject("flashlight").AddComponent<Light>();
             flashlight.transform.SetParent(cam.transform, false);
-            flashlight.type = LightType.Spot; flashlight.range = 24f; flashlight.spotAngle = 80f; flashlight.intensity = 1.7f;
+            flashlight.type = LightType.Spot; flashlight.range = 24f; flashlight.spotAngle = 80f; flashlight.intensity = 1.15f;
             flashlight.color = new Color(1f, 0.96f, 0.85f);
             nearLight = new GameObject("nearLight").AddComponent<Light>();
             nearLight.transform.SetParent(cam.transform, false);
-            nearLight.type = LightType.Point; nearLight.range = 10f; nearLight.intensity = 0.7f; nearLight.color = new Color(0.9f, 0.9f, 1f);
+            nearLight.type = LightType.Point; nearLight.range = 10f; nearLight.intensity = 0.45f; nearLight.color = new Color(0.9f, 0.9f, 1f);
 
             vm = Models.BuildViewModel(cam.transform);
             pistolBase = vm.Pistol.localPosition; shotgunBase = vm.Shotgun.localPosition;

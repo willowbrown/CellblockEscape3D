@@ -1,5 +1,5 @@
 Put face photos here (png or jpg) - no Unity needed, the game reads them at start-up.
-Use ordinary front-facing portrait photos (face looking at the camera, centred, a bit of hair and neck visible).
+Use tight, square face crops (512x512 is ideal): forehead to chin, ear to ear, looking at the camera, face filling the frame.
 
 Names:
   guard.png  riot.png  sniper.png  brute.png        regular enemies (add guard_2.png, guard_3.png ... for variety)

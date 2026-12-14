@@ -299,9 +299,15 @@ namespace PrisonBreak
             R.ArmL.localRotation = Quaternion.identity;
 
             // ---- head
-            R.Head = Pivot(body, new Vector3(0, 1.7f, 0), "head"); R.Head.localScale = Vector3.one * 1.22f;
+            R.Head = Pivot(body, new Vector3(0, 1.71f, 0), "head"); R.Head.localScale = Vector3.one * 1.15f;
             var faceTex = Skins.Face(L.FaceKey, L.Tone, L.Seed % 5, L.Eye, L.Beard, L.Scar, L.Female);
-            var faceM = CMat(Color.white, faceTex, Skins.HasPhoto(L.FaceKey, L.Seed % 5, out _) ? 0.08f : 0.3f);
+            var faceM = CMat(Color.white, faceTex, 0.3f);
+            if (Skins.HasPhoto(L.FaceKey, L.Seed % 5, out _))
+            {
+                faceM = new Material(faceM);            // own copy: matte and slightly self-lit so photos stay readable in the dark and under the flashlight
+                faceM.SetFloat("_Glossiness", 0.05f);
+                faceM.color = new Color(0.78f, 0.78f, 0.78f);
+            }
             bool hasPhoto = Skins.HasPhoto(L.FaceKey, L.Seed % 5, out Color photoHair);
             b.Mesh(R.Head, HeadMesh(), Vector3.zero, new Vector3(0.215f, 0.265f, 0.235f), faceM);
             if (!hasPhoto) b.Prim(R.Head, PrimitiveType.Sphere, new Vector3(0, -0.035f, 0.118f), new Vector3(0.036f, 0.048f, 0.05f), skinM);   // nose
