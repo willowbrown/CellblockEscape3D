@@ -51,7 +51,29 @@ namespace PrisonBreak
         }
 
         // ------------------------------------------------------------------ real photos
+        static readonly Dictionary<string, Texture2D> photoCache = new Dictionary<string, Texture2D>();
+
+        public static bool HasPhoto(string key, int variant, out Color hair)
+        {
+            hair = Color.gray;
+            var p = LoadPhoto(key, variant);
+            if (p == null) return false;
+            Color a = Color.black; int n = 0;
+            for (int i = 0; i < 9; i++) { a += p.GetPixelBilinear(0.42f + 0.02f * i, 0.9f); n++; }
+            hair = a / n; hair.a = 1;
+            return true;
+        }
+
         static Texture2D LoadPhoto(string key, int variant)
+        {
+            string pk = key + "|" + variant;
+            if (photoCache.TryGetValue(pk, out var hit)) return hit;
+            var res = LoadPhotoRaw(key, variant);
+            photoCache[pk] = res;
+            return res;
+        }
+
+        static Texture2D LoadPhotoRaw(string key, int variant)
         {
             try
             {
@@ -87,10 +109,12 @@ namespace PrisonBreak
             avg /= cnt; avg.a = 1;
             Color baseC = Color.Lerp((Color)tone, avg, 0.85f);
             float aspect = photo.height / (float)photo.width;
-            const float halfU = 0.115f;                         // photo covers +-41 degrees around the front
+            const float halfU = 0.16f;
             float phiMax = halfU * 2f * Mathf.PI;
-            float halfV = halfU * W * aspect / H * 0.5f * 1.0f; // keep the photo's aspect ratio
-            halfV = Mathf.Min(halfV * 2f, 0.45f);
+            float halfV = halfU * W / H * 1.3f;                      // patch is taller than wide, like a face
+            float cropW = 0.62f, cropH = cropW * aspect * 0.0f + 0.62f / aspect * 1.3f;
+            if (aspect < 1f) { cropH = 0.62f; cropW = cropH * aspect / 1.3f; }
+            float vMid = aspect >= 1f ? 0.62f : 0.5f;
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
@@ -104,7 +128,7 @@ namespace PrisonBreak
                     if (Mathf.Abs(phi) < phiMax && Mathf.Abs(py01) < 1f)
                     {
                         float m = 1f - Mathf.SmoothStep(0.72f, 1f, Mathf.Max(r, Mathf.Abs(px01) * 0.9f));
-                        var s = photo.GetPixelBilinear(0.5f + px01 * 0.5f, 0.5f + py01 * 0.5f);
+                        var s = photo.GetPixelBilinear(0.5f + px01 * 0.5f * cropW, vMid + py01 * 0.5f * cropH);
                         c = Color.Lerp(c, s * shade, m);
                     }
                     c.a = 1; px[y * W + x] = c;

@@ -301,13 +301,15 @@ namespace PrisonBreak
             // ---- head
             R.Head = Pivot(body, new Vector3(0, 1.7f, 0), "head"); R.Head.localScale = Vector3.one * 1.22f;
             var faceTex = Skins.Face(L.FaceKey, L.Tone, L.Seed % 5, L.Eye, L.Beard, L.Scar, L.Female);
-            var faceM = CMat(Color.white, faceTex, 0.3f);
+            var faceM = CMat(Color.white, faceTex, Skins.HasPhoto(L.FaceKey, L.Seed % 5, out _) ? 0.08f : 0.3f);
+            bool hasPhoto = Skins.HasPhoto(L.FaceKey, L.Seed % 5, out Color photoHair);
             b.Mesh(R.Head, HeadMesh(), Vector3.zero, new Vector3(0.215f, 0.265f, 0.235f), faceM);
-            b.Prim(R.Head, PrimitiveType.Sphere, new Vector3(0, -0.035f, 0.118f), new Vector3(0.036f, 0.048f, 0.05f), skinM);   // nose
+            if (!hasPhoto) b.Prim(R.Head, PrimitiveType.Sphere, new Vector3(0, -0.035f, 0.118f), new Vector3(0.036f, 0.048f, 0.05f), skinM);   // nose
             b.Prim(R.Head, PrimitiveType.Sphere, new Vector3(-0.108f, -0.005f, -0.005f), new Vector3(0.03f, 0.06f, 0.045f), skinM);    // ears
             b.Prim(R.Head, PrimitiveType.Sphere, new Vector3(0.108f, -0.005f, -0.005f), new Vector3(0.03f, 0.06f, 0.045f), skinM);
             b.Prim(R.Head, PrimitiveType.Capsule, new Vector3(0, -0.14f, -0.01f), new Vector3(0.1f, 0.05f, 0.1f), skinM);             // neck
             // 3D eyeballs (glossy sclera + iris texture) with upper eyelids
+            if (!hasPhoto)
             {
                 var eyeM = L.Glow ? CMat(L.Eye, Skins.Eye(L.Eye, L.Seed), 0.9f, 0f, 1.4f) : CMat(Color.white, Skins.Eye(L.Eye, L.Seed), 0.92f);
                 var lidM = CMat(skinC * 0.96f, null, 0.3f);
@@ -326,7 +328,13 @@ namespace PrisonBreak
             // hair
             var hairM = CMat(Color.white, Skins.Hair(L.Hair, L.Seed % 5), 0.25f);
             bool hairVisible = !L.Bald && L.Head != 1 && L.Head != 2 && L.Head != 5;
-            if (hairVisible && L.Head != 4 || (L.Head == 4 && !hairVisible && false))
+            if (hasPhoto)
+            {
+                var capM = CMat(photoHair * 0.85f, null, 0.2f);
+                b.Mesh(R.Head, SpherePart(0, 112, 96, 180), new Vector3(0, 0.0f, -0.004f), new Vector3(0.224f, 0.277f, 0.246f), capM);
+                b.Mesh(R.Head, SpherePart(0, 112, -180, -96), new Vector3(0, 0.0f, -0.004f), new Vector3(0.224f, 0.277f, 0.246f), capM);
+            }
+            else if (hairVisible && L.Head != 4)
             {
                 b.Mesh(R.Head, SpherePart(0, 66), new Vector3(0, 0.0f, -0.004f), new Vector3(0.226f, 0.278f, 0.248f), hairM);
                 b.Mesh(R.Head, SpherePart(66, 108, 62, 298), new Vector3(0, 0.0f, -0.006f), new Vector3(0.222f, 0.274f, 0.244f), hairM);
@@ -337,7 +345,7 @@ namespace PrisonBreak
                 b.Mesh(R.Head, SpherePart(0, 66), new Vector3(0, 0.0f, -0.003f), new Vector3(0.2165f, 0.2685f, 0.2375f), CMat(new Color(0.1f, 0.08f, 0.07f, 1f), null, 0.15f));
             }
 
-            switch (L.Head)
+            switch (hasPhoto ? -1 : L.Head)
             {
                 case 0:   // peaked cap
                     {
@@ -382,13 +390,13 @@ namespace PrisonBreak
                         break;
                     }
             }
-            if (e.IsBoss && e.BossId == 5)   // hard hat for the electrician
+            if (!hasPhoto && e.IsBoss && e.BossId == 5)   // hard hat for the electrician
             {
                 var hat = CMat(new Color(0.95f, 0.78f, 0.1f), null, 0.7f, 0.1f);
                 b.Mesh(R.Head, SpherePart(0, 100), new Vector3(0, 0.05f, -0.005f), new Vector3(0.27f, 0.27f, 0.29f), hat);
                 b.Prim(R.Head, PrimitiveType.Cylinder, new Vector3(0, 0.048f, 0.04f), new Vector3(0.3f, 0.01f, 0.32f), hat);
             }
-            if (e.IsBoss && e.BossId == 10 || e.IsBoss && e.BossId == 12)   // domino masks for the twins
+            if (!hasPhoto && (e.IsBoss && e.BossId == 10 || e.IsBoss && e.BossId == 12))   // domino masks for the twins
                 b.Prim(R.Head, PrimitiveType.Cube, new Vector3(0, 0.03f, 0.1f), new Vector3(0.2f, 0.05f, 0.05f), CMat(L.Uni, null, 0.4f));
 
             // ---- extras

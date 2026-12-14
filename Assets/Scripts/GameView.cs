@@ -533,7 +533,7 @@ namespace PrisonBreak
             {
                 Enemy b = null; int i = 0;
                 foreach (var e in game.Enemies) if (e.IsBoss) { if (i++ == boss) b = e; }
-                float dist = closeUp ? 2.2f : 4.6f; float dmin = closeUp ? 1.4f : 2.5f;
+                float dist = closeUp ? 1.5f : 4.6f; float dmin = closeUp ? 1.0f : 2.5f;
                 for (int a = 0; a < 360 && b != null; a += 15)
                     for (float d = dist; d >= dmin; d -= 0.3f)
                     {
@@ -545,7 +545,7 @@ namespace PrisonBreak
             }
             else { game.PX = x; game.PY = y; game.Ang = ang; }
             pitch = 0;
-            yield return null; yield return null; yield return null;
+            for (int w = 0; w < 45; w++) yield return null;
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, name + ".png"));
             yield return null; yield return null;
