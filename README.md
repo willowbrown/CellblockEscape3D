@@ -1,0 +1,46 @@
+# Cellblock Escape 3D
+
+A first-person shooter set in a prison, built in **Unity 6**. You are inmate 4471: fight through **12 levels** of guards, riot police, snipers, attack dogs and brutes, find the yellow and red keys, and break out. Every level ends with its own **boss**.
+
+![Corridor](docs/corridor.png)
+
+## Levels and bosses
+1. Cellblock 9 - Warden Hargrove
+2. Infirmary & Kitchens - The Butcher
+3. The Perimeter - Captain Mercer
+4. Maintenance Tunnels - The Rat King
+5. Prison Pharmacy - Doctor Voss
+6. Power Plant - The Electrician
+7. Isolation Block - Sergeant Kane
+8. Death Row - The Ghost
+9. The Quarry - Mad Ox
+10. Guard Barracks - Commander Rourke
+11. Control Tower - The Gemini Twins
+12. Director's Bunker - Director Black
+
+Levels 1-3 are hand-built; 4-12 are procedurally generated with locked doors, keys and secrets.
+
+![Butcher](docs/butcher.png) ![Rat King](docs/ratking.png)
+
+## Controls
+| Key | Action |
+|---|---|
+| W A S D / arrows | Move (Shift to run) |
+| Mouse | Look |
+| Space / left click | Fire |
+| 1 / 2 | Pistol / shotgun |
+| Tab | Map |
+| Esc | Pause |
+| F11 | Fullscreen |
+
+## Download
+Grab `CellblockEscape3D-win-x64.zip` from the [latest release](../../releases/latest), unzip and run `CellblockEscape3D.exe`.
+
+## Build from source
+Open the folder in Unity 6000.6 (or run the editor menu **Cellblock Escape > Build Windows player**). Everything is generated in code: models from primitives, textures and sounds are procedural, faces are painted at runtime.
+
+### Custom faces
+Drop your own face pictures in `Assets/Resources/Faces/` (see the README there) to replace the painted faces. Only use pictures you have the rights to use.
+
+## License
+MIT - see [LICENSE](LICENSE).
