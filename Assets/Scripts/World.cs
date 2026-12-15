@@ -300,6 +300,7 @@ sealed class World
             {
                 int wy = ye[Math.Min(ra, b / 4)] + 1;
                 int dx = rnd.Next(xs[ca] + 1, xe[ca]);
+                if (type == 'A') { for (int x = xs[ca]; x <= xe[ca]; x++) Map[x, wy] = '.'; continue; }     // open archway (was left as an unopenable 'A' tile)
                 Door(dx, wy, type, type == 'Y' ? Tex.DoorYellow : type == 'R' ? Tex.DoorRed : Tex.DoorSteel);
                 reserved.Add((dx, wy - 1)); reserved.Add((dx, wy + 1));
             }
