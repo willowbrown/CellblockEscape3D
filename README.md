@@ -33,6 +33,10 @@ Levels 1-3 are hand-built; 4-12 are procedurally generated with locked doors, ke
 | Esc | Pause |
 | F11 | Fullscreen |
 
+## Difficulty
+
+Pick EASY, NORMAL or HARD on the title screen (click, or Left/Right). Easy: enemies have 70% health, you take 60% damage, pickups help more. Hard: enemies have 140% health, you take 140% damage, pickups help less. Beat level 12 for the victory fanfare and fireworks.
+
 ## Download
 **Windows installer:** grab `CellblockEscape3D-Setup.zip` from the [latest release](../../releases/latest), unzip it and run `CellblockEscape3D-Setup.exe` (adds a Start menu entry and an uninstaller). Or use the portable zip below.
 

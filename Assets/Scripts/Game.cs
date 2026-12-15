@@ -47,7 +47,7 @@ sealed class Enemy
                 e.Hp = 50; e.Speed = 2.0f; e.Range = 9; e.Vision = 11; e.Dmg0 = 5; e.Dmg1 = 9; e.Cool0 = 0.9f; e.Cool1 = 1.6f; e.Radius = 0.28f; e.Scale = 0.8f; break;
         }
         e.Hp *= 1f + 0.05f * level;       // later prisons are tougher
-        e.Hp *= EnemyHpScale; e.MaxHp = e.Hp;
+        e.Hp *= EnemyHpScale * Game.HpMuls[Game.Diff]; e.MaxHp = e.Hp;
         e.AttackTimer = e.Cool1;
         return e;
     }
@@ -58,7 +58,7 @@ sealed class Enemy
         var e = new Enemy
         {
             K = Kind.Boss, IsBoss = true, BossId = id, Def = d, X = x, Y = y, Facing = (float)(r.NextDouble() * Math.PI * 2),
-            Hp = d.Hp * EnemyHpScale, MaxHp = d.Hp * EnemyHpScale, Speed = d.Speed, Range = d.Range, Vision = d.Vision, Dmg0 = d.D0, Dmg1 = d.D1,
+            Hp = d.Hp * EnemyHpScale * Game.HpMuls[Game.Diff], MaxHp = d.Hp * EnemyHpScale * Game.HpMuls[Game.Diff], Speed = d.Speed, Range = d.Range, Vision = d.Vision, Dmg0 = d.D0, Dmg1 = d.D1,
             Cool0 = d.Cool0, Cool1 = d.Cool1, Radius = d.Radius, Scale = d.Scale, Acc0 = d.Acc0, AccFall = d.AccFall,
             FirstReact = d.FirstReact, Flags = d.Flags, BurstN = d.BurstN, Melee = (d.Flags & BF.Melee) != 0
         };
@@ -83,6 +83,12 @@ sealed class PlayerInput
 
 sealed class Game
 {
+    // difficulty: 0 easy, 1 normal, 2 hard (normal is the standard tuning)
+    public static int Diff = 1;
+    public static readonly string[] DiffNames = { "EASY", "NORMAL", "HARD" };
+    public static readonly float[] HpMuls = { 0.7f, 1f, 1.4f }, DmgMuls = { 0.6f, 1f, 1.4f }, HealMuls = { 1.25f, 1f, 0.7f }, AmmoMuls = { 1.5f, 1f, 0.75f };
+    static int Scaled(float v, float mul) => (int)MathF.Round(v * mul, MidpointRounding.AwayFromZero);
+
     public World W;
     public List<Enemy> Enemies;
     public List<Item> Items;
@@ -241,7 +247,7 @@ sealed class Game
         if (pending.Count > 0) { Enemies.AddRange(pending); pending.Clear(); }
 
         float de = Dist(PX, PY, W.ExitX, W.ExitY);
-        if (de < 1.5f && St == GState.Playing) { St = Level >= LevelCount - 1 ? GState.Won : GState.LevelDone; Sfx.Win(); }
+        if (de < 1.5f && St == GState.Playing) { St = Level >= LevelCount - 1 ? GState.Won : GState.LevelDone; if (St == GState.Won) Sfx.Fanfare(); else Sfx.Win(); }
     }
 
     // ---------------------------------------------------------------- doors
@@ -281,10 +287,10 @@ sealed class Game
             if (it.Taken || Dist(PX, PY, it.X, it.Y) > 0.6f) continue;
             switch (it.K)
             {
-                case ItemKind.Ammo: Bullets += 12; Shells += HasShotgun ? 3 : 0; Say("Picked up ammo."); break;
+                case ItemKind.Ammo: Bullets += Scaled(12, AmmoMuls[Diff]); Shells += HasShotgun ? Scaled(3, AmmoMuls[Diff]) : 0; Say("Picked up ammo."); break;
                 case ItemKind.Medkit:
                     if (Health >= 100) continue;
-                    Health = MathF.Min(100, Health + 50); Say("Patched yourself up. +50 health."); break;
+                    { int heal = Scaled(50, HealMuls[Diff]); Health = MathF.Min(100, Health + heal); Say("Patched yourself up. +" + heal + " health."); break; }
                 case ItemKind.KeyY: KeyY = true; Say("Got the YELLOW keycard.", 4); break;
                 case ItemKind.KeyR: KeyR = true; Say("Got the RED keycard!", 4); break;
                 case ItemKind.Shotgun: HasShotgun = true; Shells += 6; Weapon = 2; Say("Shotgun! (press 1 / 2 to switch weapons)", 4); break;
@@ -351,6 +357,7 @@ sealed class Game
     public void HurtPlayer(float dmg)
     {
         if (St != GState.Playing) return;
+        dmg *= DmgMuls[Diff];
         Health -= dmg;
         HurtFlash = MathF.Min(1f, HurtFlash + 0.5f);
         if (Health <= 0) { Health = 0; St = GState.Dead; Sfx.Lose(); }
