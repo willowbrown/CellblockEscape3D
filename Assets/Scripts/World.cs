@@ -392,11 +392,14 @@ sealed class World
         {
             if (room == S) continue;
             int c = room % 4, r = room / 4, extraN = (room == X ? 2 : 1) + (rnd2.NextDouble() < 0.4 ? 1 : 0);
-            for (int k = 0; k < extraN; k++)
+            bool late = lv >= 6;                                   // levels 7-12: more health and ammo
+            if (late) extraN += 1;
+            int ammoN = late ? (room == X ? 3 : 2) : 0;
+            for (int k = 0; k < extraN + ammoN; k++)
                 for (int tries = 0; tries < 60; tries++)
                 {
                     int x = rnd2.Next(xs[c], xe[c] + 1), y = rnd2.Next(ys[r], ye[r] + 1);
-                    if (Map[x, y] == '.' && !reserved.Contains((x, y)) && !taken.Contains((x, y))) { taken.Add((x, y)); T('m', x, y); break; }
+                    if (Map[x, y] == '.' && !reserved.Contains((x, y)) && !taken.Contains((x, y))) { taken.Add((x, y)); T(k < extraN ? 'm' : 'a', x, y); break; }
                 }
         }
     }
