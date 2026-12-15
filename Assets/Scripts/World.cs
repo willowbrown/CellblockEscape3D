@@ -385,6 +385,20 @@ sealed class World
             if (rnd.NextDouble() < 0.4 || room == X) Put('m', room);
             if ((B.Contains(room) || Cc.Contains(room)) && rnd.NextDouble() < 0.5) Put('a', room);
         }
+
+        // extra health boxes (separate random stream so the rest of the level layout is unchanged)
+        var rnd2 = new Random(9100 + lv * 17);
+        for (int room = 0; room < 12; room++)
+        {
+            if (room == S) continue;
+            int c = room % 4, r = room / 4, extraN = (room == X ? 2 : 1) + (rnd2.NextDouble() < 0.4 ? 1 : 0);
+            for (int k = 0; k < extraN; k++)
+                for (int tries = 0; tries < 60; tries++)
+                {
+                    int x = rnd2.Next(xs[c], xe[c] + 1), y = rnd2.Next(ys[r], ye[r] + 1);
+                    if (Map[x, y] == '.' && !reserved.Contains((x, y)) && !taken.Contains((x, y))) { taken.Add((x, y)); T('m', x, y); break; }
+                }
+        }
     }
 
     public bool Blocked(float x, float y)

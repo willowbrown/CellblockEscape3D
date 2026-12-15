@@ -284,7 +284,7 @@ sealed class Game
                 case ItemKind.Ammo: Bullets += 12; Shells += HasShotgun ? 3 : 0; Say("Picked up ammo."); break;
                 case ItemKind.Medkit:
                     if (Health >= 100) continue;
-                    Health = MathF.Min(100, Health + 40); Say("Patched yourself up. +40 health."); break;
+                    Health = MathF.Min(100, Health + 50); Say("Patched yourself up. +50 health."); break;
                 case ItemKind.KeyY: KeyY = true; Say("Got the YELLOW keycard.", 4); break;
                 case ItemKind.KeyR: KeyR = true; Say("Got the RED keycard!", 4); break;
                 case ItemKind.Shotgun: HasShotgun = true; Shells += 6; Weapon = 2; Say("Shotgun! (press 1 / 2 to switch weapons)", 4); break;
@@ -329,7 +329,7 @@ sealed class Game
             }
             if (best == null) continue;
             float dmg = shotgun ? 13f * Math.Clamp(1.25f - bestT / 9f, 0.3f, 1f) : 22f + rnd.Next(0, 6);
-            if (best.Has(BF.Armor)) dmg *= 0.55f;
+            if (best.Has(BF.Armor)) dmg *= 0.8f;
             best.Hp -= dmg; best.HurtTimer = 0.15f; best.State = 1; best.LostTimer = 0;
             if (best.ReactTimer > 0.3f) best.ReactTimer = 0.3f;
             if (best.Hp <= 0 && !best.Dead) Kill(best);
@@ -434,7 +434,7 @@ sealed class Game
         if (e.ChargeT > 0) e.ChargeT -= dt;
         else if (e.Has(BF.Charge) && los && d > 3f && d < 14f && (e.ChargeCd -= dt) <= 0)
         {
-            e.ChargeT = 1.2f; e.ChargeCd = 5f + (float)rnd.NextDouble() * 2f; Sfx.Bite();
+            e.ChargeT = 1.2f; e.ChargeCd = 7f + (float)rnd.NextDouble() * 3f; Sfx.Bite();
         }
     }
 

@@ -97,7 +97,16 @@ namespace PrisonBreak
             skipMouse = 3;
         }
 
-        void StartGame() { game.Reset(); game.St = GState.Playing; pitch = 0; Lock(true); startedThisFrame = true; }
+        void StartGame()
+        {
+            game.Reset(); game.St = GState.Playing;
+            var a = System.Environment.GetCommandLineArgs();          // dev option:  -startlevel N  jumps straight to level N (with both weapons)
+            for (int i = 0; i < a.Length - 1; i++) if (a[i] == "-startlevel" && int.TryParse(a[i + 1], out int sl) && sl > 1)
+            {
+                for (int l = 1; l < sl; l++) game.NextLevel();
+                game.HasPistol = game.HasShotgun = true; game.Weapon = 1; game.Bullets = 60; game.Shells = 20; game.Health = 100;
+            }
+            pitch = 0; Lock(true); startedThisFrame = true; }
         void Pause() { if (game.St == GState.Playing) { game.St = GState.Paused; Lock(false); } }
         void Resume() { if (game.St == GState.Paused) { game.St = GState.Playing; Lock(true); startedThisFrame = true; } }
 

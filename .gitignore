@@ -15,3 +15,5 @@ Assets/Resources/Faces/*.png.meta
 Build-mac/
 *.zip
 CellblockEscape3D-Setup.exe
+Tools/PlayLauncher/bin/
+Tools/PlayLauncher/obj/
