@@ -86,7 +86,9 @@ sealed class Game
     // difficulty: 0 easy, 1 normal, 2 hard (normal is the standard tuning)
     public static int Diff = 1;
     public static readonly string[] DiffNames = { "EASY", "NORMAL", "HARD" };
-    public static readonly float[] HpMuls = { 0.7f, 1f, 1.4f }, DmgMuls = { 0.6f, 1f, 1.4f }, HealMuls = { 1.25f, 1f, 0.7f }, AmmoMuls = { 1.5f, 1f, 0.75f };
+    public static readonly float[] HpMuls = { 0.7f, 1f, 1.4f }, DmgMuls = { 0.6f, 1f, 1.4f }, HealMuls = { 1.25f, 1f, 0.7f }, AmmoMuls = { 1.5f, 1f, 0.75f }, ScoreMuls = { 0.7f, 1f, 1.5f };
+    static int Pts(int v) => (int)MathF.Round(v * ScoreMuls[Diff], MidpointRounding.AwayFromZero);
+    public int Score, LevelBonus; int sScore;
     static int Scaled(float v, float mul) => (int)MathF.Round(v * mul, MidpointRounding.AwayFromZero);
 
     public World W;
@@ -115,7 +117,7 @@ sealed class Game
     /// <summary>Start a brand-new run from level 1.</summary>
     public void Reset()
     {
-        Level = 0; Health = 100; Bullets = Shells = Weapon = Kills = TotalEnemies = 0; Time = 0;
+        Level = 0; Health = 100; Bullets = Shells = Weapon = Kills = TotalEnemies = 0; Time = 0; Score = LevelBonus = 0;
         HasPistol = HasShotgun = false;
         StartLevel();
     }
@@ -133,7 +135,7 @@ sealed class Game
     {
         Health = MathF.Max(sHealth, 60); HasPistol = sPistol; HasShotgun = sShotgun;
         Bullets = sPistol ? Math.Max(sBullets, 15) : 0; Shells = sShotgun ? Math.Max(sShells, 4) : 0;
-        Kills = sKills; TotalEnemies = sTotal; Time = sTime; Weapon = sWeapon;
+        Kills = sKills; TotalEnemies = sTotal; Time = sTime; Weapon = sWeapon; Score = sScore;
         BuildLevel();
         St = GState.Playing;
     }
@@ -141,7 +143,7 @@ sealed class Game
     void StartLevel()
     {
         sHealth = Health; sBullets = Bullets; sShells = Shells; sPistol = HasPistol; sShotgun = HasShotgun;
-        sKills = Kills; sTotal = TotalEnemies; sTime = Time; sWeapon = Weapon;
+        sKills = Kills; sTotal = TotalEnemies; sTime = Time; sWeapon = Weapon; sScore = Score;
         BuildLevel();
     }
 
@@ -247,7 +249,7 @@ sealed class Game
         if (pending.Count > 0) { Enemies.AddRange(pending); pending.Clear(); }
 
         float de = Dist(PX, PY, W.ExitX, W.ExitY);
-        if (de < 1.5f && St == GState.Playing) { St = Level >= LevelCount - 1 ? GState.Won : GState.LevelDone; if (St == GState.Won) Sfx.Fanfare(); else Sfx.Win(); }
+        if (de < 1.5f && St == GState.Playing) { LevelBonus = Pts(1000 + (int)MathF.Max(0, 300 - (Time - sTime)) * 4 + (int)Health * 5 + (Level >= LevelCount - 1 ? 5000 : 0)); Score += LevelBonus; St = Level >= LevelCount - 1 ? GState.Won : GState.LevelDone; if (St == GState.Won) Sfx.Fanfare(); else Sfx.Win(); }
     }
 
     // ---------------------------------------------------------------- doors
@@ -345,7 +347,7 @@ sealed class Game
     void Kill(Enemy e)
     {
         e.Dead = true;
-        if (!e.Spawned) Kills++;
+        if (!e.Spawned) { Kills++; Score += Pts(e.IsBoss ? 1500 : e.K == Kind.Brute ? 200 : e.K == Kind.Riot || e.K == Kind.Sniper ? 150 : 100); }
         Sfx.Die();
         if (!e.IsBoss) return;
         Say($"{e.Def.Name} defeated!", 4);

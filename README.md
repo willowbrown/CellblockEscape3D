@@ -41,6 +41,10 @@ Pick EASY, NORMAL or HARD on the title screen (click, or Left/Right). Easy: enem
 
 Type your name on the title screen and press ENTER. The game starts full screen; press F11 (or use the button) to switch to a window.
 
+## High scores
+
+Your score counts kills, level bonuses and a big bonus for escaping. The top 10 runs are kept on your computer: open the table from the title screen (button or F2). Press Q on the pause screen to end a run and save its score.
+
 ## Download
 **Windows installer:** grab `CellblockEscape3D-Setup.zip` from the [latest release](../../releases/latest), unzip it and run `CellblockEscape3D-Setup.exe` (adds a Start menu entry and an uninstaller). Or use the portable zip below.
 
