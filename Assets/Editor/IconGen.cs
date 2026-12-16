@@ -102,7 +102,8 @@ namespace PrisonBreak
             imp.isReadable = true; imp.mipmapEnabled = false; imp.textureCompression = TextureImporterCompression.Uncompressed;
             imp.SaveAndReimport();
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Icon/icon.png");
-            PlayerSettings.SetIcons(NamedBuildTarget.Standalone, new[] { tex }, IconKind.Application);
+            PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { tex }, IconKind.Application);
+            PlayerSettings.SetIcons(NamedBuildTarget.Standalone, new[] { tex, tex, tex, tex, tex, tex, tex, tex }, IconKind.Application);
 
             // installer/icon.ico  (a PNG-compressed 256x256 icon)
             var small = Render(256);
