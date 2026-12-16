@@ -31,6 +31,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutDir}
 OutputBaseFilename=CellblockEscape3D-Setup
 UninstallDisplayIcon={app}\CellblockEscape3D.exe
+SetupIconFile=icon.ico
 UninstallDisplayName=Cellblock Escape 3D
 Compression=lzma2
 SolidCompression=yes

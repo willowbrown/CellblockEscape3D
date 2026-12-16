@@ -77,6 +77,7 @@ namespace PrisonBreak
             pistolBase = vm.Pistol.localPosition; shotgunBase = vm.Shotgun.localPosition;
 
             Game.Diff = Mathf.Clamp(PlayerPrefs.GetInt("difficulty", 1), 0, 2);
+            InitName();
             game = new Game();
 
             string shots = null;
@@ -152,19 +153,24 @@ namespace PrisonBreak
             if (shotMode) return;
             bool click = Input.GetMouseButtonDown(0), enter = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
             if (Input.GetKeyDown(KeyCode.Tab)) showMap = !showMap;
-            if (Input.GetKeyDown(KeyCode.F11)) Screen.fullScreen = !Screen.fullScreen;
+            if (Input.GetKeyDown(KeyCode.F11)) ToggleFullscreen();
             switch (game.St)
             {
                 case GState.Title:
                     {
-                        int pick = DiffClick(click, Screen.height / 720f);
+                        TypeName();
+                        float ts = Screen.height / 720f;
+                        if (FsClick(click, ts)) { ToggleFullscreen(); click = false; }
+                        int pick = DiffClick(click, ts);
                         if (pick >= 0) { SetDifficulty(pick); click = false; }
-                        if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) SetDifficulty(Game.Diff - 1);
-                        if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) SetDifficulty(Game.Diff + 1);
-                        if (click || enter) StartGame();
+                        if (Input.GetKeyDown(KeyCode.LeftArrow)) SetDifficulty(Game.Diff - 1);
+                        if (Input.GetKeyDown(KeyCode.RightArrow)) SetDifficulty(Game.Diff + 1);
+                        if (click || enter) TryStart();
                         break;
                     }
-                case GState.Paused: if (click || enter || Input.GetKeyDown(KeyCode.Escape)) Resume(); break;
+                case GState.Paused:
+                    if (FsClick(click, Screen.height / 720f)) { ToggleFullscreen(); click = false; }
+                    if (click || enter || Input.GetKeyDown(KeyCode.Escape)) Resume(); break;
                 case GState.Playing: if (Input.GetKeyDown(KeyCode.Escape)) Pause(); break;
                 case GState.Dead: if (click || enter) { game.Retry(); Lock(true); startedThisFrame = true; } break;
                 case GState.LevelDone: if (click || enter) { game.NextLevel(); pitch = 0; Lock(true); startedThisFrame = true; } break;
@@ -410,6 +416,7 @@ namespace PrisonBreak
                 case GState.Title:
                     Box(0, 0, sw, sh, new Color(0, 0, 0, 0.78f));
                     Txt("CELLBLOCK ESCAPE", cx, 90 * s, 64 * s, new Color(1f, 0.3f, 0.1f), TextAnchor.UpperCenter);
+                    DrawFsButton(s);
                     Txt("Riot in Block 9. Your door is open. Nobody is coming to help.", cx, 190 * s, 24 * s, light, TextAnchor.UpperCenter);
                     string[] lines = {
                         "WASD  move        SHIFT  run",
@@ -417,15 +424,17 @@ namespace PrisonBreak
                         "1 / 2  switch weapon      TAB  map      ESC  pause      F11  fullscreen",
                         "",
                         "Twelve levels, twelve bosses. Find keycards, reach each east gate." };
-                    for (int i = 0; i < lines.Length; i++) Txt(lines[i], cx, (300 + i * 34) * s, 20 * s, light, TextAnchor.UpperCenter);
+                    for (int i = 0; i < lines.Length; i++) Txt(lines[i], cx, (310 + i * 32) * s, 20 * s, light, TextAnchor.UpperCenter);
+                    DrawName(s, cx);
                     DrawDifficulty(s, cx);
-                    if ((int)(Time.time * 2) % 2 == 0) Txt("CLICK or press ENTER to begin", cx, 610 * s, 24 * s, gold, TextAnchor.UpperCenter);
+                    if ((int)(Time.time * 2) % 2 == 0) Txt("press ENTER to begin", cx, 610 * s, 24 * s, gold, TextAnchor.UpperCenter);
                     break;
                 case GState.Paused:
                     Box(0, 0, sw, sh, new Color(0, 0, 0, 0.6f));
                     Txt("PAUSED", cx, cy - 60 * s, 56 * s, Color.white, TextAnchor.UpperCenter);
                     Txt("Click or press ESC to resume", cx, cy + 20 * s, 22 * s, light, TextAnchor.UpperCenter);
-                    Txt("Difficulty: " + Game.DiffNames[Game.Diff], cx, cy + 56 * s, 20 * s, gold, TextAnchor.UpperCenter);
+                    Txt(PlayerName + "   -   Difficulty: " + Game.DiffNames[Game.Diff], cx, cy + 56 * s, 20 * s, gold, TextAnchor.UpperCenter);
+                    DrawFsButton(s);
                     break;
                 case GState.Dead:
                     Box(0, 0, sw, sh, new Color(0.35f, 0, 0, 0.7f));
@@ -449,7 +458,7 @@ namespace PrisonBreak
                         DrawFireworks(s);
                         int t = (int)game.Time;
                         Txt("YOU ESCAPED", cx, cy - 100 * s + Mathf.Sin(Time.time * 3f) * 4 * s, (64 + Mathf.Sin(Time.time * 3f) * 3) * s, Color.HSVToRGB(Mathf.Repeat(Time.time * 0.25f, 1f), 0.55f, 1f), TextAnchor.UpperCenter);
-                        Txt("Freedom smells like cold air and gun smoke.", cx, cy - 10 * s, 22 * s, Color.white, TextAnchor.UpperCenter);
+                        Txt(PlayerName + ", freedom smells like cold air and gun smoke.", cx, cy - 10 * s, 22 * s, Color.white, TextAnchor.UpperCenter);
                         Txt($"Time {t / 60}:{t % 60:00}    Guards down {game.Kills}/{game.TotalEnemies}    Health {(int)game.Health}", cx, cy + 30 * s, 22 * s, light, TextAnchor.UpperCenter);
                         Txt("Click or press ENTER to return to the title", cx, cy + 90 * s, 22 * s, gold, TextAnchor.UpperCenter);
                         break;
@@ -502,7 +511,7 @@ namespace PrisonBreak
             Txt("KEYS", kx - 14 * s, 14 * s, 18 * s, new Color(0.85f, 0.85f, 0.85f), TextAnchor.UpperRight);
             // objective, level, message
             Txt("> " + game.Objective(), 18 * s, 14 * s, 18 * s, new Color(0.9f, 0.9f, 0.9f));
-            Txt($"LEVEL {game.Level + 1}/{Game.LevelCount}: {game.W.Name}", 18 * s, 40 * s, 18 * s, new Color(0.65f, 0.65f, 0.65f));
+            Txt($"{PlayerName}  -  LEVEL {game.Level + 1}/{Game.LevelCount}: {game.W.Name}  [{Game.DiffNames[Game.Diff]}]", 18 * s, 40 * s, 18 * s, new Color(0.65f, 0.65f, 0.65f));
             Txt($"Guards down {game.Kills}/{game.TotalEnemies}", 18 * s, 64 * s, 18 * s, new Color(0.55f, 0.55f, 0.55f));
             if (game.MsgT > 0) Txt(game.Msg, cx, sh * 0.72f, 26 * s, new Color(1f, 0.84f, 0.1f), TextAnchor.UpperCenter);
             if (game.BossBar(out var bn, out var bf))

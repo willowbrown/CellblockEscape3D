@@ -50,10 +50,11 @@ namespace PrisonBreak
 
             PlayerSettings.companyName = "WilBrown Creative";
             PlayerSettings.productName = "Cellblock Escape 3D";
+            IconGen.Apply();
             PlayerSettings.colorSpace = ColorSpace.Gamma;
             PlayerSettings.defaultScreenWidth = 1280;
             PlayerSettings.defaultScreenHeight = 720;
-            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.resizableWindow = true;
             PlayerSettings.runInBackground = false;
             PlayerSettings.bundleVersion = "1.0.0";
