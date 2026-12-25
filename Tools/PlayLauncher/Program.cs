@@ -13,7 +13,7 @@ DateTime newest = DateTime.MinValue;
 foreach (var f in Directory.EnumerateFiles(Path.Combine(root, "Assets"), "*.*", SearchOption.AllDirectories))
 {
     string ext = Path.GetExtension(f);
-    if (ext == ".cs" || ext == ".unity" || ext == ".png" || ext == ".jpg") { var t = File.GetLastWriteTimeUtc(f); if (t > newest) newest = t; }
+    if (ext == ".cs" || ext == ".unity" || ext == ".png" || ext == ".jpg" || ext == ".fbx") { var t = File.GetLastWriteTimeUtc(f); if (t > newest) newest = t; }
 }
 bool stale = !File.Exists(exe) || !File.Exists(dll) || File.GetLastWriteTimeUtc(dll) < newest;
 

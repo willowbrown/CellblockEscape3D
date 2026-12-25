@@ -17,9 +17,16 @@ namespace PrisonBreak
             public Light Flash;
             public GameObject FlashBall;
             public bool IsDog, Melee;
+            public readonly List<BoneBind> Binds = new List<BoneBind>();
             public float Scale = 1f;
             bool tinted;
             static readonly MaterialPropertyBlock mpb = new MaterialPropertyBlock();
+
+            /// <summary>Copies the animated joints onto the avatar's bones (no-op for code-built characters).</summary>
+            public void ApplyPose()
+            {
+                foreach (var b in Binds) b.Bone.rotation = b.Joint.rotation * b.Rest;
+            }
 
             public void SetTint(bool on)
             {
@@ -270,6 +277,8 @@ namespace PrisonBreak
         {
             if (e.K == Kind.Dog) return BuildDog(e);
             var L = LookFor(e);
+            var avatar = BuildAvatar(e, L);
+            if (avatar != null) return avatar;
             var R = new EnemyRig { Scale = L.Scale, Melee = e.Melee };
             var b = new B { R = R };
             R.Root = new GameObject(e.IsBoss ? e.Def.Name : "enemy");
@@ -497,7 +506,28 @@ namespace PrisonBreak
             var hand = R.ElbowR;
             var gun = Pivot(hand, new Vector3(0, -0.3f, 0), "weapon");
             gun.localRotation = Quaternion.Euler(90, 0, 0);
-            Transform muzzle;
+            var muzzle = BuildWeapon(b, gun, L, e);
+            R.Muzzle = muzzle;
+            R.Melee = L.Weapon == 2 || e.Melee;
+
+            if (L.Aura.a > 10) AddAura(body, L);
+            AddFlash(R, muzzle, L.Weapon == 5 ? new Color(0.5f, 0.85f, 1f) : new Color(1f, 0.8f, 0.35f));
+            return R;
+        }
+
+        static void AddAura(Transform body, Look L)
+        {
+            var al = new GameObject("aura").AddComponent<Light>();
+            al.transform.SetParent(body, false); al.transform.localPosition = new Vector3(0, 1.1f, 0);
+            al.type = LightType.Point; al.color = new Color(L.Aura.r / 255f, L.Aura.g / 255f, L.Aura.b / 255f); al.range = 5f; al.intensity = 1.3f;
+        }
+
+        /// <summary>Builds the enemy's weapon under 'gun' (+Z = barrel) and returns the muzzle marker.</summary>
+        static Transform BuildWeapon(B b, Transform gun, Look L, Enemy e)
+        {
+            var steel = CMat(new Color(0.75f, 0.77f, 0.82f), Skins.Metal(new Color32(190, 194, 205, 255)), 0.75f, 0.85f);
+            var gunM = CMat(new Color(0.16f, 0.17f, 0.19f), Skins.Metal(new Color32(60, 62, 70, 255)), 0.55f, 0.7f);
+            var woodM = CMat(new Color(0.5f, 0.32f, 0.17f), Skins.Leather(new Color32(120, 78, 40, 255)), 0.35f);
             float mz;
             switch (L.Weapon)
             {
@@ -547,18 +577,7 @@ namespace PrisonBreak
                     b.Prim(gun, PrimitiveType.Cube, new Vector3(0, -0.055f, 0.0f), new Vector3(0.03f, 0.1f, 0.05f), CMat(new Color(0.1f, 0.08f, 0.07f), null, 0.3f)).transform.localRotation = Quaternion.Euler(-12, 0, 0);
                     mz = 0.21f; break;
             }
-            muzzle = Marker(gun, new Vector3(0, 0.02f, mz));
-            R.Muzzle = muzzle;
-            R.Melee = L.Weapon == 2 || e.Melee;
-
-            if (L.Aura.a > 10)
-            {
-                var al = new GameObject("aura").AddComponent<Light>();
-                al.transform.SetParent(body, false); al.transform.localPosition = new Vector3(0, 1.1f, 0);
-                al.type = LightType.Point; al.color = new Color(L.Aura.r / 255f, L.Aura.g / 255f, L.Aura.b / 255f); al.range = 5f; al.intensity = 1.3f;
-            }
-            AddFlash(R, muzzle, L.Weapon == 5 ? new Color(0.5f, 0.85f, 1f) : new Color(1f, 0.8f, 0.35f));
-            return R;
+            return Marker(gun, new Vector3(0, 0.02f, mz));
         }
 
         // ------------------------------------------------------------------ dog

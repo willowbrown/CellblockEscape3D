@@ -352,6 +352,8 @@ namespace PrisonBreak
                 if (flash) r.FlashBall.transform.localScale = Vector3.one * Random.Range(0.14f, 0.26f);
             }
 
+            r.ApplyPose();
+
             bool tint = e.HurtTimer > 0 && !e.Dead;
             if (tint != v.Tinted)
             {
