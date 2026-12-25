@@ -57,7 +57,7 @@ namespace PrisonBreak
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.resizableWindow = true;
             PlayerSettings.runInBackground = false;
-            PlayerSettings.bundleVersion = "1.0.0";
+            PlayerSettings.bundleVersion = "1.1.0";
 
             Directory.CreateDirectory("Build");
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
